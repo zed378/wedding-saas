@@ -118,6 +118,19 @@ export const DEFAULT_POLICIES: readonly RateLimitPolicy[] = [
   },
   { name: "media-upload", limit: 60, windowSeconds: 60 * 60, key: "user" },
   { name: "export", limit: 30, windowSeconds: 60 * 60, key: "user" },
+  {
+    /**
+     * P5-10 step 5: admin search and detail reads bypass tenant ownership, so bulk
+     * enumeration must be slow as well as audited. At `general-authenticated` (300/min,
+     * up to 100 rows each) an admin session could page 30,000 customer records a minute.
+     * Sixty a minute is ample for support work done by a person and makes a scripted
+     * sweep both slow and visible in rate-limit metrics. Tunable from Redis like the rest.
+     */
+    name: "admin-search",
+    limit: 60,
+    windowSeconds: 60,
+    key: "user",
+  },
   { name: "general-authenticated", limit: 300, windowSeconds: 60, key: "user" },
   { name: "general-public", limit: 100, windowSeconds: 60, key: "ip" },
 ] as const;

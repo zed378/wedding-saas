@@ -2,6 +2,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { and, count, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
 
 import { DB, type Database } from "../../infra/db/client";
+import { escapeLike } from "../../shared/db/escape-like";
 import { templates, templateVersions } from "../../infra/db/schema/index";
 
 /**
@@ -276,18 +277,6 @@ export class TemplateRepository {
 
     return and(...clauses);
   }
-}
-
-/**
- * Neutralise the two characters `LIKE` treats as wildcards.
- *
- * Without this a search for `100%` matches every template, and a search for `_` matches
- * every single-character name. Not an injection — the value is still bound as a
- * parameter — but a user typing a literal character and getting pattern behaviour is a
- * bug, and on a large table it is a cheap way to force a full scan.
- */
-function escapeLike(term: string): string {
-  return term.replace(/([%_\\])/g, "\\$1");
 }
 
 interface JoinedRow {

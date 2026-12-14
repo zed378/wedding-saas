@@ -46,7 +46,7 @@ function parse<T>(schema: z.ZodType<T>, input: unknown): T {
 @UseGuards(
   requireAuth(),
   requireRole("admin", "super_admin"),
-  rateLimit("general-authenticated"),
+  rateLimit("admin-search"),
 )
 export class AdminInvitationsController {
   constructor(private readonly service: AdminInvitationsService) {}

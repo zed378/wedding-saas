@@ -70,6 +70,21 @@ describe("rate limiting", () => {
   });
 
   describe("the window", () => {
+    it("limits admin-search to 60 requests per minute independently for each admin", async () => {
+      const registry = new PolicyRegistry(undefined, undefined);
+      const search = registry.get("admin-search");
+      expect(search).toMatchObject({
+        key: "user",
+        limit: 60,
+        windowSeconds: 60,
+      });
+      for (let i = 0; i < 60; i += 1) {
+        expect((await limiter.check(search, "admin-a")).allowed).toBe(true);
+      }
+      expect((await limiter.check(search, "admin-a")).allowed).toBe(false);
+      expect((await limiter.check(search, "admin-b")).allowed).toBe(true);
+    });
+
     it("allows exactly the limit, then refuses", async () => {
       const p = policy({ limit: 3 });
 

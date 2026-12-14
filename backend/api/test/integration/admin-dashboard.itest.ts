@@ -86,6 +86,18 @@ describe("admin dashboard seeded SQL (P5-11)", () => {
     const direct = await harness.pool.query(
       "SELECT count(*)::int AS count, coalesce(sum(amount_total),0)::text AS amount FROM orders WHERE status='paid'",
     );
+    const users = await harness.pool.query(
+      "SELECT count(*)::int AS total FROM users",
+    );
+    const statuses = await harness.pool.query(
+      "SELECT status, count(*)::int AS count FROM invitations WHERE deleted_at IS NULL GROUP BY status ORDER BY status",
+    );
+    expect(result.total_users).toBe(users.rows[0].total);
+    expect(result.invitations_by_status).toEqual(statuses.rows);
+    expect(result.timezone).toBe("UTC");
+    expect(result.revenue_basis).toBe(
+      "paid_orders_amount_total_by_created_at_excluding_refunds",
+    );
     expect(result.total_users).toBe(2);
     expect(result.total_invitations).toBe(4);
     expect(result.paid_orders).toBe(direct.rows[0].count);

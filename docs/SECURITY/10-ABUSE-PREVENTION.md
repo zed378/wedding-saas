@@ -10,6 +10,7 @@
 | `POST /public/i/:slug/guestbook` | 10 | 1 hour | (IP hash, slug) |
 | `POST /invitations` (create new) | 10 | 1 day | user_id |
 | `POST /invitations/:id/media` | 60 | 1 hour | user_id |
+| `GET /admin/invitations[/:id]`, `GET /admin/users[/:id]` (ownership-bypassing admin search) | 60 | 1 minute | user_id |
 | General authenticated API | 300 | 1 minute | user_id |
 | General public API | 100 | 1 minute | IP |
 
