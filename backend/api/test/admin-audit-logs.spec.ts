@@ -362,11 +362,13 @@ describe("P5-12 audit HTTP authorization and append-only surface", () => {
 
   it("provides no creation, update or delete endpoint for audit rows", async () => {
     for (const method of ["post", "put", "patch", "delete"] as const) {
-      const result = await request(app.getHttpServer())
-        [method](`/api/v1/admin/audit-logs/${resourceId}`)
-        .set("Authorization", "Bearer admin")
-        .send({ reason: "tampering" });
-      expect(result.status).toBe(404);
+      for (const suffix of ["", "/export", `/${resourceId}`]) {
+        const result = await request(app.getHttpServer())
+          [method](`/api/v1/admin/audit-logs${suffix}`)
+          .set("Authorization", "Bearer admin")
+          .send({ reason: "tampering" });
+        expect(result.status).toBe(404);
+      }
     }
   });
 });
