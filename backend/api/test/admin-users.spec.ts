@@ -9,6 +9,11 @@ import { AdminUsersController } from "../src/modules/admin/admin-users.controlle
 import { AdminUsersService } from "../src/modules/admin/admin-users.service";
 import { MfaService } from "../src/modules/auth/mfa/mfa.service";
 import { SessionService } from "../src/modules/auth/session.service";
+import {
+  RATE_LIMITER,
+  POLICY_REGISTRY,
+} from "../src/shared/rate-limit/rate-limit.guard";
+import { PolicyRegistry } from "../src/shared/rate-limit/config";
 
 import { NotFoundError, UnauthenticatedError } from "../src/http/errors";
 
@@ -164,6 +169,21 @@ describe("Admin User Management API (P5-06)", () => {
           },
         },
         { provide: APP_FILTER, useClass: AppExceptionFilter },
+        {
+          provide: RATE_LIMITER,
+          useValue: {
+            check: vi.fn().mockResolvedValue({
+              allowed: true,
+              limit: 60,
+              remaining: 59,
+              resetAt: Date.now() + 60000,
+            }),
+          },
+        },
+        {
+          provide: POLICY_REGISTRY,
+          useValue: new PolicyRegistry(undefined, undefined),
+        },
       ],
     }).compile();
 
@@ -236,6 +256,30 @@ describe("Admin User Management API (P5-06)", () => {
         expect(item.token).toBeUndefined();
       }
     });
+  });
+
+  it("rate limits user search on the admin-search policy before the service runs (P5-10 step 5)", async () => {
+    const limiter = app.get<{ check: ReturnType<typeof vi.fn> }>(RATE_LIMITER);
+    limiter.check.mockClear();
+    limiter.check.mockResolvedValueOnce({
+      allowed: false,
+      blocked: true,
+      limit: 60,
+      remaining: 0,
+      resetAt: Date.now() + 60000,
+      retryAfterSeconds: 60,
+    });
+    const before = mockAdminUsersService.listUsers.mock.calls.length;
+    const res = await request(app.getHttpServer())
+      .get("/api/v1/admin/users")
+      .query({ search: "budi" })
+      .set("Authorization", "Bearer token_admin");
+    expect(res.status).toBe(429);
+    expect(limiter.check.mock.calls[0]?.[0]).toMatchObject({
+      name: "admin-search",
+      limit: 60,
+    });
+    expect(mockAdminUsersService.listUsers.mock.calls.length).toBe(before);
   });
 
   describe("GET /api/v1/admin/users/:id (Detail)", () => {

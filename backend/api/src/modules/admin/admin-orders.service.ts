@@ -31,6 +31,7 @@ import type { CurrentUser } from "../../shared/auth-middleware/current-user";
 import { PublicInvitationCache } from "../publishing/public-invitation-cache";
 import { InvitationStatusService } from "../../shared/invitation-status/invitation-status.service";
 import type { AdminOrderQueryDto } from "./schemas/admin-order.schema";
+import { containsPattern } from "../../shared/db/escape-like";
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -142,9 +143,9 @@ export class AdminOrdersService {
     if (query.search && query.search.trim().length > 0) {
       const term = query.search.trim();
       const searchConditions: SQL[] = [
-        ilike(users.email, `%${term}%`),
-        ilike(users.fullName, `%${term}%`),
-        ilike(invitations.slug, `%${term}%`),
+        ilike(users.email, containsPattern(term)),
+        ilike(users.fullName, containsPattern(term)),
+        ilike(invitations.slug, containsPattern(term)),
       ];
       if (UUID_REGEX.test(term)) {
         searchConditions.push(eq(orders.id, term));

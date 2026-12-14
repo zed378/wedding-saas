@@ -21,6 +21,7 @@ import {
   type AdminModerateActionDto,
   type AdminModerationQueryDto,
 } from "./schemas/admin-moderation.schema";
+import { containsPattern } from "../../shared/db/escape-like";
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -95,7 +96,7 @@ export class AdminModerationService {
     }
 
     if (query.search && query.search.trim()) {
-      const term = `%${query.search.trim()}%`;
+      const term = containsPattern(query.search.trim());
       conditions.push(
         or(
           ilike(invitationGuestbook.guestName, term),

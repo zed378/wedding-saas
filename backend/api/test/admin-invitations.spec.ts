@@ -309,6 +309,10 @@ describe("Admin Invitation Overview API (P5-10)", () => {
       .get("/api/v1/admin/invitations")
       .set("Authorization", "Bearer token_admin");
     expect(res.status).toBe(429);
+    expect(limiter.check.mock.calls.at(-1)?.[0]).toMatchObject({
+      name: "admin-search",
+      limit: 60,
+    });
     expect(res.headers["retry-after"]).toBe("60");
     expect(mockService.listInvitations.mock.calls.length).toBe(before);
     expect(JSON.stringify(res.body)).not.toContain("budi@example.com");

@@ -14,6 +14,7 @@ import { InvitationRepository } from "../../shared/tenancy/invitation-repository
 import { NotFoundError } from "../../http/errors";
 import type { AdminInvitationQueryDto } from "./schemas/admin-invitation.schema";
 import { PublishCheckService } from "../invitation/publish-check.service";
+import { containsPattern } from "../../shared/db/escape-like";
 
 @Injectable()
 export class AdminInvitationsService {
@@ -36,12 +37,12 @@ export class AdminInvitationsService {
     return this.db.transaction(async (tx) => {
       const conditions = [isNull(invitations.deletedAt)];
       if (query.search_slug)
-        conditions.push(ilike(invitations.slug, `%${query.search_slug}%`));
+        conditions.push(ilike(invitations.slug, containsPattern(query.search_slug)));
       if (query.search_user)
         conditions.push(
           or(
-            ilike(users.email, `%${query.search_user}%`),
-            ilike(users.fullName, `%${query.search_user}%`),
+            ilike(users.email, containsPattern(query.search_user)),
+            ilike(users.fullName, containsPattern(query.search_user)),
           )!,
         );
       const predicate = and(...conditions);
