@@ -135,6 +135,58 @@ describe("order expiry (P3-07)", () => {
     );
   });
 
+  it("BR-5.3 skips a locked order and expires it on the next sweep", async () => {
+    const { order } = await checkout();
+    await overdue(order.id);
+    const client = await harness.pool.connect();
+    try {
+      await client.query("BEGIN");
+      await client.query("SELECT id FROM orders WHERE id = $1 FOR UPDATE", [
+        order.id,
+      ]);
+      expect(await orders.expireOverdueOrders()).toEqual({
+        expired: 0,
+        skipped: 1,
+      });
+      expect(await statusOf(order.id)).toEqual({
+        order: "pending",
+        invitation: "pending_payment",
+      });
+    } finally {
+      await client.query("ROLLBACK");
+      client.release();
+    }
+    expect(await orders.expireOverdueOrders()).toEqual({
+      expired: 1,
+      skipped: 0,
+    });
+    expect(await statusOf(order.id)).toEqual({
+      order: "expired",
+      invitation: "draft",
+    });
+  });
+
+  it("BR-5.3 expires the order without repeating a return to draft", async () => {
+    const { invitation, order } = await checkout();
+    await new InvitationStatusService(harness.db).transition(
+      invitation.id,
+      "draft",
+      { kind: "SYSTEM", userId: null },
+      "payment cancelled",
+    );
+    const before = await history(invitation.id);
+    await overdue(order.id);
+    expect(await orders.expireOverdueOrders()).toEqual({
+      expired: 1,
+      skipped: 0,
+    });
+    expect(await statusOf(order.id)).toEqual({
+      order: "expired",
+      invitation: "draft",
+    });
+    expect(await history(invitation.id)).toEqual(before);
+  });
+
   it("leaves an order that is not yet due alone", async () => {
     const { order } = await checkout();
     expect(await orders.expireOverdueOrders()).toEqual({
