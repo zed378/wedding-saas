@@ -37,7 +37,9 @@ export class AdminInvitationsService {
     return this.db.transaction(async (tx) => {
       const conditions = [isNull(invitations.deletedAt)];
       if (query.search_slug)
-        conditions.push(ilike(invitations.slug, containsPattern(query.search_slug)));
+        conditions.push(
+          ilike(invitations.slug, containsPattern(query.search_slug)),
+        );
       if (query.search_user)
         conditions.push(
           or(

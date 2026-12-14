@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  containsPattern,
-  escapeLike,
-} from "../src/shared/db/escape-like";
+import { containsPattern, escapeLike } from "../src/shared/db/escape-like";
 
 describe("escapeLike / containsPattern (admin and catalog search)", () => {
   it("escapes the LIKE wildcards and the escape character itself", () => {

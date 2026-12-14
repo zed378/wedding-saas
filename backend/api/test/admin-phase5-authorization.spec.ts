@@ -20,6 +20,8 @@ import { signAccessToken } from "../src/modules/auth/tokens/access-token.service
 import type { Database } from "../src/infra/db/client";
 import type { Env } from "../src/config/env.schema";
 import { MfaService } from "../src/modules/auth/mfa/mfa.service";
+import { POLICY_REGISTRY, RATE_LIMITER } from "../src/shared/rate-limit";
+import { PolicyRegistry } from "../src/shared/rate-limit/config";
 
 const ordinaryId = "22222222-2222-4222-8222-222222222222";
 const adminId = "33333333-3333-4333-8333-333333333333";
@@ -74,6 +76,21 @@ describe("P5-14 every mounted admin route rejects privilege escalation", () => {
         {
           provide: MfaService,
           useValue: { verifyStepUpToken: async () => false },
+        },
+        {
+          provide: RATE_LIMITER,
+          useValue: {
+            check: async () => ({
+              allowed: true,
+              limit: 60,
+              remaining: 59,
+              retryAfterSeconds: 0,
+            }),
+          },
+        },
+        {
+          provide: POLICY_REGISTRY,
+          useValue: new PolicyRegistry(undefined, undefined),
         },
         { provide: APP_FILTER, useClass: AppExceptionFilter },
       ],
