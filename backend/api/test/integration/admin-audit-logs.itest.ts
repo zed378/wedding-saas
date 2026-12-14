@@ -21,6 +21,17 @@ describe("P5-12 seeded audit trail SQL", () => {
     await harness?.stop();
   });
 
+  it("allows the application role to append and read but never update or delete audit rows", async () => {
+    const { rows } = await harness.pool.query(`SELECT
+      has_table_privilege('wedding_app','audit_logs','SELECT') AS readable,
+      has_table_privilege('wedding_app','audit_logs','INSERT') AS appendable,
+      has_table_privilege('wedding_app','audit_logs','UPDATE') AS editable,
+      has_table_privilege('wedding_app','audit_logs','DELETE') AS removable`);
+    expect(rows).toEqual([
+      { readable: true, appendable: true, editable: false, removable: false },
+    ]);
+  });
+
   it("filters each documented dimension and preserves totals across pages", async () => {
     const first = await createTestUser(harness.pool, { role: "admin" });
     const second = await createTestUser(harness.pool, { role: "admin" });
@@ -57,18 +68,31 @@ describe("P5-12 seeded audit trail SQL", () => {
       expect(result.total).toBe(expected);
       expect(result.items).toHaveLength(expected);
     }
-    const query = { admin_id: first.id, limit: 1 };
-    const page1 = await service.list(
-      auditLogQuerySchema.parse({ ...query, page: 1 }),
-    );
-    const page2 = await service.list(
-      auditLogQuerySchema.parse({ ...query, page: 2 }),
-    );
-    expect(page1.total).toBe(2);
-    expect(page1.total_pages).toBe(2);
-    expect(page1.items[0]!.created_at).toBe("2026-01-02T00:00:00.000Z");
-    expect(page2.items[0]!.created_at).toBe("2026-01-01T00:00:00.000Z");
-    expect(page1.items[0]!.id).not.toBe(page2.items[0]!.id);
+    for (const query of [
+      { admin_id: first.id, limit: 1 },
+      {
+        admin_id: first.id,
+        resource_type: "user",
+        resource_id: resourceA,
+        date_from: "2026-01-01T00:00:00Z",
+        date_to: "2026-01-02T00:00:00Z",
+        limit: 1,
+      },
+    ]) {
+      const page1 = await service.list(
+        auditLogQuerySchema.parse({ ...query, page: 1 }),
+      );
+      const page2 = await service.list(
+        auditLogQuerySchema.parse({ ...query, page: 2 }),
+      );
+      expect(page1.total).toBe(2);
+      expect(page1.total_pages).toBe(2);
+      expect(page2.total).toBe(2);
+      expect(page2.total_pages).toBe(2);
+      expect(page1.items[0]!.created_at).toBe("2026-01-02T00:00:00.000Z");
+      expect(page2.items[0]!.created_at).toBe("2026-01-01T00:00:00.000Z");
+      expect(page1.items[0]!.id).not.toBe(page2.items[0]!.id);
+    }
   });
 
   it("commits export evidence before returning and never changes source audit rows", async () => {
