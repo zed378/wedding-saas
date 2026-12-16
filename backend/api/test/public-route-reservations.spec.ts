@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { spawnSync } from "node:child_process";
+import { execFile } from "node:child_process";
 import {
   mkdtempSync,
   mkdirSync,
@@ -47,37 +47,55 @@ describe("P5-13 public route reservation gate", () => {
     }
   });
 
-  it("fails the pull request check for an unreserved public route handler", () => {
+  // Two real `node` processes, because the claim is about the CLI's exit status in CI.
+  // Process start-up, not the check, dominates the time, and under the full parallel
+  // workspace run it exceeded the unit default of 5s. Run both at once and give the
+  // test the same budget as the suites that do real process or database I/O.
+  it("fails the pull request check for an unreserved public route handler", async () => {
     const workflow = readFileSync("../../.github/workflows/pr.yml", "utf8");
     const script = "scripts/check-public-route-reservations.mjs";
-    const root = mkdtempSync(join(tmpdir(), "wi-route-ci-"));
-    try {
+    const roots: string[] = [];
+    const check = (match_type: string) => {
+      const root = mkdtempSync(join(tmpdir(), "wi-route-ci-"));
+      roots.push(root);
       const route = join(root, "frontend/public-invite/src/app/wedding");
       const data = join(root, "backend/api/src/infra/db/seed-data");
       mkdirSync(route, { recursive: true });
       mkdirSync(data, { recursive: true });
       writeFileSync(join(route, "route.ts"), "");
-      const check = (match_type: string) => {
-        writeFileSync(
-          join(data, "slug-blocklist.json"),
-          JSON.stringify([{ term: "wedding", match_type }]),
-        );
-        return spawnSync(process.execPath, [resolve("../..", script)], {
-          cwd: root,
-          encoding: "utf8",
-        });
-      };
-      const rejected = check("substring");
+      writeFileSync(
+        join(data, "slug-blocklist.json"),
+        JSON.stringify([{ term: "wedding", match_type }]),
+      );
+      return new Promise<{ status: number | null; stderr: string }>(
+        (done, fail) => {
+          execFile(
+            process.execPath,
+            [resolve("../..", script)],
+            { cwd: root, encoding: "utf8" },
+            (error, _stdout, stderr) => {
+              if (error && typeof error.code !== "number") fail(error);
+              else done({ status: error ? Number(error.code) : 0, stderr });
+            },
+          );
+        },
+      );
+    };
+    try {
+      const [rejected, accepted] = await Promise.all([
+        check("substring"),
+        check("exact"),
+      ]);
       expect(rejected.status).toBe(1);
       expect(rejected.stderr).toContain(
         "Unreserved public-host routes: wedding",
       );
-      expect(check("exact").status).toBe(0);
+      expect(accepted.status).toBe(0);
       expect(workflow.split(/\r?\n/).map((line) => line.trim())).toContain(
         `run: node ${script}`,
       );
     } finally {
-      rmSync(root, { recursive: true, force: true });
+      for (const root of roots) rmSync(root, { recursive: true, force: true });
     }
-  });
+  }, 20_000);
 });
