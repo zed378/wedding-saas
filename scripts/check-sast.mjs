@@ -25,10 +25,20 @@ const sources = [
 const staging = mkdtempSync(join(tmpdir(), "wi-sast-"));
 process.on("exit", () => rmSync(staging, { recursive: true, force: true }));
 const archive = join(staging, "source.tar");
+// The archive is named relative to the staging directory and the sources relative to
+// `-C root`: GNU tar (Git Bash) reads a `C:\...` archive path as host `C`, a remote file.
 const snapshot = spawnSync(
   "tar",
-  ["-cf", archive, "security/semgrep", "security/semgrep-tests", ...sources],
-  { cwd: root, encoding: "utf8" },
+  [
+    "-cf",
+    "source.tar",
+    "-C",
+    root,
+    "security/semgrep",
+    "security/semgrep-tests",
+    ...sources,
+  ],
+  { cwd: staging, encoding: "utf8" },
 );
 if (snapshot.error || snapshot.status !== 0) {
   console.error("SAST requires tar to snapshot the application sources.");
