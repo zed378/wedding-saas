@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { Redis } from "ioredis";
+import { RedisCache } from "../../src/infra/cache/redis-cache";
 import {
   afterAll,
   beforeAll,
@@ -29,7 +32,7 @@ describe("P5-13 real PostgreSQL blocklist governance", () => {
     invalidateNamespace: vi.fn().mockResolvedValue(1),
   } as unknown as CachePort;
   beforeAll(async () => {
-    harness = await startHarness();
+    harness = await startHarness({ redis: true });
     slugs = new SlugService(
       harness.db,
       new InvitationRepository(harness.db),
@@ -59,6 +62,82 @@ describe("P5-13 real PostgreSQL blocklist governance", () => {
       category: "other",
       reason: "Support investigation",
     });
+  it("enforces seeded system words and folded profanity while allowing Indonesian names", async () => {
+    const seed = readFileSync(
+      "src/infra/db/seed-data/slug-blocklist.json",
+      "utf8",
+    );
+    await harness.pool.query(
+      `INSERT INTO slug_blocklist (term, match_type, category, reason)
+      SELECT term, match_type, category, reason FROM jsonb_to_recordset($1::jsonb)
+      AS seed(term text, match_type text, category text, reason text)`,
+      [seed],
+    );
+    for (const term of "admin api www app mail ftp static cdn assets webhooks status support help blog login register checkout preview public".split(
+      " ",
+    )) {
+      expect(await slugs.findBlockingTerm(term.toUpperCase())).toBe(term);
+    }
+    for (const slug of [
+      "Ismail-dan-Rani",
+      "S4piRa-dan-Budi",
+      "Hapsari-dan-Sapira",
+      "aprilia-dan-sandi",
+      "4dm1n",
+    ]) {
+      expect(await slugs.findBlockingTerm(slug)).toBeUndefined();
+    }
+    expect(await slugs.findBlockingTerm("xx-AnJ1nG-yy")).toBe("anjing");
+    expect(await slugs.findBlockingTerm("xx-b4nG54t-yy")).toBe("bangsat");
+    const { rows } = await harness.pool.query(
+      "SELECT id FROM slug_blocklist WHERE term='mail'",
+    );
+    await expect(
+      service.save(admin.id, data("mail"), rows[0].id),
+    ).rejects.toMatchObject({ code: "RESERVED_PUBLIC_ROUTE" });
+  });
+  it("invalidates warm Redis entries on create, update and delete", async () => {
+    const redis = new Redis(harness.redisUrl!);
+    try {
+      const store = new RedisCache(redis);
+      const checker = new SlugService(
+        harness.db,
+        new InvitationRepository(harness.db),
+        store,
+      );
+      const manager = new AdminSlugBlocklistService(
+        new AdminSlugBlocklistRepository(harness.db, audit),
+        store,
+        checker,
+      );
+      const warm = async () => {
+        await store.setJson("slug-blocklist", "probe", true, 60);
+        expect(await store.getJson("slug-blocklist", "probe")).toBe(true);
+      };
+      expect((await manager.test("budi-aeiou")).blocked).toBe(false);
+      await warm();
+      const { entry } = await manager.save(
+        admin.id,
+        data("4310u", "substring"),
+      );
+      expect(await store.getJson("slug-blocklist", "probe")).toBeUndefined();
+      expect(await manager.test("budi-aeiou")).toMatchObject({
+        blocked: true,
+        matching_term: "4310u",
+      });
+      await warm();
+      await manager.save(admin.id, data("melati"), entry.id);
+      expect(await store.getJson("slug-blocklist", "probe")).toBeUndefined();
+      expect((await manager.test("budi-aeiou")).blocked).toBe(false);
+      expect((await manager.test("melati")).blocked).toBe(true);
+      await warm();
+      await manager.remove(admin.id, entry.id, "Remove obsolete term");
+      expect(await store.getJson("slug-blocklist", "probe")).toBeUndefined();
+      expect((await manager.test("melati")).blocked).toBe(false);
+    } finally {
+      redis.disconnect();
+    }
+  });
   it("creates audited data and reports matching existing invitations without changing them", async () => {
     const owner = await createTestUser(harness.pool);
     const inv = await createTestInvitation(harness.pool, {
@@ -101,6 +180,28 @@ describe("P5-13 real PostgreSQL blocklist governance", () => {
     expect(await slugs.findBlockingTerm("sample")).toBe("sample");
     expect(await slugs.findBlockingTerm("sample-couple")).toBeUndefined();
   });
+  it("reports the full impact count and audits exactly the 100 disclosed invitations", async () => {
+    const owner = await createTestUser(harness.pool);
+    const source = await createTestInvitation(harness.pool, {
+      owner,
+      slug: "unrelated",
+    });
+    await harness.pool.query(
+      `INSERT INTO invitations (owner_id, template_id, template_version_id, slug, status)
+      SELECT $1, $2, $3, 'couple-b4d-' || n, 'published' FROM generate_series(1,101) n`,
+      [owner.id, source.templateId, source.templateVersionId],
+    );
+    const result = await service.save(admin.id, data("bad", "substring"));
+    expect(result.existing_match_count).toBe(101);
+    expect(result.existing_matches).toHaveLength(100);
+    const { rows } = await harness.pool.query(
+      `SELECT i.id, i.slug, i.status FROM invitations i
+      JOIN audit_logs a ON a.resource_id=i.id WHERE a.action='admin.read' AND a.admin_id=$1
+      AND i.slug LIKE 'couple-b4d-%' ORDER BY i.id`,
+      [admin.id],
+    );
+    expect(rows).toEqual(result.existing_matches);
+  });
   it("updates/deletes with before-after audits and handles duplicate/missing ids", async () => {
     const created = await service.save(admin.id, data("original"));
     await expect(
@@ -114,7 +215,7 @@ describe("P5-13 real PostgreSQL blocklist governance", () => {
       service.remove(admin.id, created.entry.id, "Remove obsolete term"),
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
     const { rows } = await harness.pool.query(
-      "SELECT action, before_state, after_state FROM audit_logs WHERE resource_id=$1 ORDER BY created_at",
+      "SELECT action, admin_id, reason, before_state, after_state FROM audit_logs WHERE resource_id=$1 ORDER BY created_at",
       [created.entry.id],
     );
     expect(rows.map((row) => row.action)).toEqual([
@@ -124,6 +225,21 @@ describe("P5-13 real PostgreSQL blocklist governance", () => {
     ]);
     expect(rows[1].before_state.term).toBe("original");
     expect(rows[1].after_state.term).toBe("revised");
+    expect(rows).toMatchObject([
+      {
+        admin_id: admin.id,
+        reason: "Support investigation",
+        before_state: null,
+        after_state: { term: "original" },
+      },
+      { admin_id: admin.id, reason: "Support investigation" },
+      {
+        admin_id: admin.id,
+        reason: "Remove obsolete term",
+        before_state: { term: "revised" },
+        after_state: null,
+      },
+    ]);
   });
   it("keys a fetched blocklist snapshot with the same fingerprint as PostgreSQL", async () => {
     await service.save(admin.id, data("second"));

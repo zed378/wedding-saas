@@ -8,6 +8,8 @@
 
 **Roadmap reference**: `docs/PLAN/16-IMPLEMENTATION-ROADMAP.md` § Phase 5 (Week 12-13).
 
+**Phase 5 complete 2026-12-16**: all 14 tasks DONE. Full `scripts/verify.sh` passes 28 / 28 steps on Node 24 with service branches at 88.36%. [Phase summary](../MEMORY/records/2026-12-16-PHASE-5-SUMMARY.md), [close-out evidence](../MEMORY/records/2026-12-16-P5-14-closeout-verify.md). The notes below are historical.
+
 **Latest 2026-11-26 continuation**: production audit32→0, global formatter green, full API1,004/admin84 tests and workspace build/types/SSR37 pass after actual dependency installation. Node24 Chromium template/public-moderation acceptance passes with inspected screenshots; sidebar compression is fixed and tested. P5-14 is WIP and its no-deploy/escalation checks now have explicit evidence. P5-10–13 remain REVIEW; remaining global gates and phase summary are unwaived. [Latest record](../MEMORY/records/2026-11-26-P5-14-parallel-gate-remediation.md).
 
 **2026-11-26 focused parallel coverage recheck**: orders/users 24 tests pass at 100% service branch coverage; moderation/templates 41 tests pass at 97.43%/97.61%; MFA/notification 49 tests pass. Workspace lint/types/format, dependency audit, SAST, route and tenant guards pass. Combined coverage rerun stopped before a report, so the previous complete 69.82% branch result remains the latest aggregate. P5-14 remains WIP. [Evidence](../MEMORY/records/2026-11-26-P5-14-parallel-branch-coverage-review.md).
@@ -308,7 +310,7 @@
 
 | | |
 |---|---|
-| **Status** | REVIEW — implementation complete; final verification pending |
+| **Status** | **DONE** — 2026-12-16, see the DoD evidence below |
 | **Depends on** | P5-03 |
 | **Spec refs** | `docs/API/09-ADMIN-API.md` § Invitation Overview, `docs/PLAN/12` § Invitation Overview, `docs/SECURITY/05` § Special Case |
 | **Spec required** | Yes — authorization |
@@ -323,11 +325,11 @@
 4. Provide no write path at all. Absence of the endpoint is the enforcement.
 5. Rate limit admin search to make bulk enumeration of user data visible and slow.
 
-**Definition of Done**
-- [ ] Every admin invitation read is audited with the admin's identity.
-- [ ] No write endpoint exists on this surface.
-- [ ] The view answers common support questions without exposing more personal content than needed.
-- [ ] Bulk enumeration is rate limited and detectable.
+**Definition of Done** — verified 2026-12-16; test names per item in the [Lane C review](../MEMORY/records/2026-12-14-lane-c-p5-10-p5-11-review.md), full `scripts/verify.sh` green in the [close-out record](../MEMORY/records/2026-12-16-P5-14-closeout-verify.md).
+- [x] Every admin invitation read is audited with the admin's identity.
+- [x] No write endpoint exists on this surface.
+- [x] The view answers common support questions without exposing more personal content than needed.
+- [x] Bulk enumeration is rate limited and detectable.
 
 ---
 
@@ -335,7 +337,7 @@
 
 | | |
 |---|---|
-| **Status** | REVIEW — implementation complete; final verification pending |
+| **Status** | **DONE** — 2026-12-16, see the DoD evidence below |
 | **Depends on** | P5-03 |
 | **Spec refs** | `docs/API/09` § Dashboard, `docs/PLAN/12` § Dashboard, `docs/PLAN/14` § Phase 2 funnel |
 | **Spec required** | No |
@@ -350,11 +352,11 @@
 4. Keep revenue figures based on `orders.amount_total` for paid orders, minus refunds, and label the basis so nobody misreads it.
 5. Build simple charts with the design system, avoiding a heavyweight charting dependency for four numbers.
 
-**Definition of Done**
-- [ ] Summary numbers match direct database queries in a seeded test.
-- [ ] The conversion funnel is visible.
-- [ ] Revenue is labelled with its basis and excludes refunds.
-- [ ] The dashboard loads quickly on a realistic data volume.
+**Definition of Done** — verified 2026-12-16; test names per item in the [Lane C review](../MEMORY/records/2026-12-14-lane-c-p5-10-p5-11-review.md), full `scripts/verify.sh` green in the [close-out record](../MEMORY/records/2026-12-16-P5-14-closeout-verify.md).
+- [x] Summary numbers match direct database queries in a seeded test.
+- [x] The conversion funnel is visible.
+- [x] Revenue is labelled with its basis and excludes refunds.
+- [x] The dashboard loads quickly on a realistic data volume.
 
 ---
 
@@ -362,7 +364,7 @@
 
 | | |
 |---|---|
-| **Status** | REVIEW — implementation complete; final verification pending |
+| **Status** | **DONE** — 2026-12-16, see the DoD evidence below |
 | **Depends on** | P5-03 |
 | **Spec refs** | `docs/API/09` § Audit Log, `docs/DATABASE/10-AUDIT-LOGS.md`, `docs/SECURITY/12-INCIDENT-RESPONSE.md` |
 | **Spec required** | No |
@@ -377,11 +379,11 @@
 4. Support export for incident investigation, itself audited — reading the audit log in bulk is an event worth recording.
 5. Respect the two-year retention from `docs/DATABASE/10` and make the retention visible in the UI so nobody assumes a longer history exists.
 
-**Definition of Done**
-- [ ] All documented filters work, with pagination.
-- [ ] Before and after states render readably.
-- [ ] No panel action can modify or delete an audit row.
-- [ ] Bulk export is itself audited.
+**Definition of Done** — verified 2026-12-16; test names per item in the [Lane B review](../MEMORY/records/2026-12-14-lane-b-p5-12-p5-13-review.md), full `scripts/verify.sh` green in the [close-out record](../MEMORY/records/2026-12-16-P5-14-closeout-verify.md).
+- [x] All documented filters work, with pagination.
+- [x] Before and after states render readably.
+- [x] No panel action can modify or delete an audit row.
+- [x] Bulk export is itself audited.
 
 ---
 
@@ -389,7 +391,7 @@
 
 | | |
 |---|---|
-| **Status** | REVIEW — implementation complete; final verification pending |
+| **Status** | **DONE** — 2026-12-16, see the DoD evidence below |
 | **Depends on** | P5-03, P1-09 |
 | **Spec refs** | `docs/SECURITY/10-ABUSE-PREVENTION.md` § Slug Blocklist, `docs/PLAN/10` § Subdomain, `docs/PLAN/18` R7 |
 | **Spec required** | Yes — abuse prevention |
@@ -406,11 +408,11 @@
 5b. Add the CI check required by R15: every path segment routed on the public invitation host must exist as a reserved term in `slug_blocklist`. An unreserved route would shadow a published invitation and take a live wedding page offline, so this fails the build rather than relying on review.
 6. Report existing slugs that a newly added term would have blocked, so the team knows what is already live.
 
-**Definition of Done**
-- [ ] The blocklist is data, and adding a term takes effect without a deploy.
-- [ ] Matching is case-insensitive and handles the documented variations without excessive false positives, covered by tests both ways.
-- [ ] Every change is audited.
-- [ ] Adding a term reports which existing slugs would match.
+**Definition of Done** — verified 2026-12-16; test names per item in the [Lane B review](../MEMORY/records/2026-12-14-lane-b-p5-12-p5-13-review.md), full `scripts/verify.sh` green in the [close-out record](../MEMORY/records/2026-12-16-P5-14-closeout-verify.md).
+- [x] The blocklist is data, and adding a term takes effect without a deploy.
+- [x] Matching is case-insensitive and handles the documented variations without excessive false positives, covered by tests both ways.
+- [x] Every change is audited.
+- [x] Adding a term reports which existing slugs would match.
 
 ---
 
@@ -420,7 +422,7 @@
 
 | | |
 |---|---|
-| **Status** | WIP — browser/count-based audit acceptance and lint/SAST pass; focused branch suites pass, but combined rerun is incomplete; dependency audit currently reports zero advisories; final reviews remain |
+| **Status** | **DONE** — 2026-12-16: full `scripts/verify.sh` 28 / 28, branches 88.36%; [phase summary](../MEMORY/records/2026-12-16-PHASE-5-SUMMARY.md) |
 | **Depends on** | all Phase 5 tasks |
 | **Spec refs** | `docs/PLAN/17-ACCEPTANCE-CRITERIA.md`, `docs/TESTING/03-E2E-TESTING.md` § 6, `docs/SECURITY/04`, `docs/SECURITY/05` |
 | **Spec required** | No |
@@ -441,4 +443,4 @@
 - [x] The no-deploy template flow works end to end — Node 24 Chromium admin author/publish and user API creation, with stored version and audit assertions (2026-11-26).
 - [x] Privilege escalation attempts all fail — full 1,004-test API run includes `admin-phase5-authorization.spec.ts` and `admin-mfa-session.spec.ts` (2026-11-26); this does not waive broader security gates.
 - [x] Audit coverage of admin writes is verified by complete actor-session count/action/resource reconciliation: nine support/moderation/refund/blocklist actions and eight template actions in `admin-phase5-write-audit.itest.ts` and `admin-phase5-template-flow.itest.ts`, passing in the full 2,174-test Node 24 run (2026-11-26).
-- [ ] The phase summary exists in `MEMORY/records/`.
+- [x] The phase summary exists in `MEMORY/records/` — [2026-12-16 summary](../MEMORY/records/2026-12-16-PHASE-5-SUMMARY.md).

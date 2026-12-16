@@ -7,6 +7,7 @@ import { orders } from "../../infra/db/schema/orders";
 import { AuditLogService } from "../../shared/audit/audit-log.service";
 import { NotFoundError } from "../../http/errors";
 import type { AdminUserQueryDto } from "./schemas/admin-user.schema";
+import { containsPattern } from "../../shared/db/escape-like";
 
 /**
  * P5-06: Admin User Management Service.
@@ -31,7 +32,7 @@ export class AdminUsersService {
     }
 
     if (query.search && query.search.trim().length > 0) {
-      const pattern = `%${query.search.trim()}%`;
+      const pattern = containsPattern(query.search.trim());
       conditions.push(
         or(ilike(users.email, pattern), ilike(users.fullName, pattern))!,
       );

@@ -55,6 +55,36 @@ describe("P5-13 blocklist administration", () => {
       slug: "couple-b4d",
     });
   });
+  it("creates a term and shows matching published slugs after refreshing the list", async () => {
+    const get = list();
+    const request = vi.spyOn(ApiClient.prototype, "request").mockResolvedValue({
+      data: {
+        existing_matches: [{ id: "inv", slug: "melati", status: "published" }],
+        existing_match_count: 1,
+      },
+      meta: undefined,
+    });
+    render(<SlugBlocklistPage />);
+    await screen.findByRole("button", { name: "Pilih sample" });
+    fireEvent.change(screen.getByLabelText(/^Kata\b/), {
+      target: { value: "melati" },
+    });
+    fireEvent.change(screen.getByLabelText(/Alasan perubahan/), {
+      target: { value: "Support review" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Simpan kata" }));
+    expect(await screen.findByText("melati — published")).toBeInTheDocument();
+    expect(request).toHaveBeenCalledWith("/api/v1/admin/slug-blocklist", {
+      method: "POST",
+      body: {
+        term: "melati",
+        match_type: "exact",
+        category: "reserved",
+        reason: "Support review",
+      },
+    });
+    expect(get).toHaveBeenCalledTimes(2);
+  });
   it("saves selected entry with mandatory reason and displays existing-match warning", async () => {
     list();
     const mutate = vi.spyOn(ApiClient.prototype, "request").mockResolvedValue({

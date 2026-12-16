@@ -10,6 +10,10 @@ Format follows Keep a Changelog conventions, grouped by release once releases ex
 
 ## Unreleased
 
+### 2026-12-16 — Phase 5 complete
+
+Phase 5 (Admin Panel) is complete, 14 / 14 tasks. The invitation overview, dashboard, audit viewer and slug blocklist passed review against their Definitions of Done, with named tests. Admin search is now limited to 60 requests a minute per admin, shared across the invitation and user searches (ADR-110). The public-route reservation guard now runs in the PR workflow. Fixes needed to get verification green: the IDOR sweep no longer depends on suite order; vulnerable transitive `glob`, `minimatch`, `cross-spawn` and `semver` were raised within their majors; the SAST snapshot works with GNU tar on Windows. The full local `scripts/verify.sh` passes all 28 steps, with service branch coverage at 88.36%. See the [phase summary](./records/2026-12-16-PHASE-5-SUMMARY.md) and [close-out record](./records/2026-12-16-P5-14-closeout-verify.md).
+
 ### 2026-11-26 — User-requested main integration
 
 Prepared the existing Phase 5 implementation and verification snapshot for commit, merge into main, and push at the owner's request. This integration does not complete Phase 5 acceptance; combined coverage and final reviews remain open. See [integration record](./records/2026-11-26-P5-14-main-integration.md).

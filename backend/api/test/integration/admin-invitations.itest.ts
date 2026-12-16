@@ -28,6 +28,41 @@ describe("P5-10 invitation overview SQL and audit", () => {
   afterAll(async () => {
     await harness?.stop();
   });
+  it("matches literal owner characters and slug fragments independently and audits only the returned page", async () => {
+    const admin = await createTestUser(harness.pool, { role: "admin" });
+    const owner = await createTestUser(harness.pool, { fullName: "A_B%\\C" });
+    const other = await createTestUser(harness.pool, { fullName: "AxBzzC" });
+    const first = await createTestInvitation(harness.pool, {
+      owner,
+      slug: "garden-party",
+    });
+    const second = await createTestInvitation(harness.pool, {
+      owner: other,
+      slug: "beach-party",
+    });
+    const list = (query: {
+      search_slug?: string;
+      search_user?: string;
+      limit?: number;
+    }) => service.listInvitations(admin.id, { page: 1, limit: 20, ...query });
+    const page = await list({ search_slug: "PARTY", limit: 1 });
+    expect(page.meta.total).toBe(2);
+    expect(page.data).toHaveLength(1);
+    const reads = await harness.pool.query(
+      "SELECT resource_id FROM audit_logs WHERE admin_id=$1 AND action='invitation.admin_read'",
+      [admin.id],
+    );
+    expect(reads.rows).toEqual([{ resource_id: page.data[0]!.id }]);
+    for (const search_user of ["_", "%", "\\"]) {
+      expect((await list({ search_user })).data).toMatchObject([
+        { id: first.id },
+      ]);
+    }
+    expect((await list({ search_slug: "BEACH" })).data).toMatchObject([
+      { id: second.id },
+    ]);
+    expect((await list({ search_slug: "%" })).data).toEqual([]);
+  });
   it("filters by slug and owner, audits every returned ID and returns only operational detail", async () => {
     const admin = await createTestUser(harness.pool, { role: "admin" });
     const owner = await createTestUser(harness.pool, {
@@ -43,6 +78,11 @@ describe("P5-10 invitation overview SQL and audit", () => {
       owner: other,
       slug: "unrelated-wedding",
     });
+    const published = new Date("2026-10-15T12:00:00Z");
+    await harness.pool.query(
+      "UPDATE invitations SET status='published', published_at=$2, expiry_date='2027-10-15' WHERE id=$1",
+      [invitation.id, published],
+    );
     const paid = await createTestOrder(harness.pool, {
       invitation,
       user: owner,
@@ -72,6 +112,11 @@ describe("P5-10 invitation overview SQL and audit", () => {
       "Support ticket 123",
       invitation.id,
     );
+    expect(read).toMatchObject({
+      status: "published",
+      published_at: published,
+      expiry_date: "2027-10-15",
+    });
     expect(read.template_version).toMatchObject({
       id: invitation.templateVersionId,
       version: "1.0.0",

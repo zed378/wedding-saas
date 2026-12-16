@@ -3316,6 +3316,18 @@ the expiry, because inside the window that is a resume.
 
 **Consequences** — The bounded APIs exercised by current consumers pass, but this does not certify every upstream API or future release. Keep these overrides visible during Drizzle/Testcontainers upgrades and prefer supported upstream ranges when available. The complete application/SQL/native-media regressions remain required separately. No stack major, database schema, endpoint contract or business rule changes in this decision; no deployment or merge approval is implied.
 
+### ADR-110 — Share a per-user rate limit across administrative invitation and user searches
+
+**Date** 2026-12-14 · **Task** P5-10 step 5 · **Status** Implemented at HEAD, reviewed in Lane C
+
+**Context** — Support reads cross tenant boundaries. P5-10 requires detectable, slower bulk enumeration. At 100 rows per page the general authenticated allowance of 300 requests per minute could return 30,000 rows per minute.
+
+**Decision** — Apply `admin-search` after authentication and role checks on both controllers. The default Redis sliding window allows 60 requests per 60 seconds per authenticated user across both controllers. Use the existing policy registry and override mechanism. Retain the attributed search and per-invitation audit trail required by SECURITY/05.
+
+**Alternatives considered** — Keeping the general allowance permits high-volume paging. Independent route budgets let a caller multiply the allowance. IP limits combine unrelated support staff behind one office address.
+
+**Consequences** — At full page size the default permits up to 6,000 rows per minute. Detail requests and user suspension and unsuspension share the controller budget. Exhaustion returns 429 before service execution. Monitor denials and invitation search volume together. The standard noncredential limiter fails open during Redis outages. Invitation audit failures still prevent disclosure. See the [Lane C review](records/2026-12-14-lane-c-p5-10-p5-11-review.md).
+
 
 
 

@@ -8,8 +8,11 @@ packages:
 overrides:
   "@esbuild-kit/core-utils>esbuild": 0.25.4
   "dockerode>uuid": 11.1.1
-  "archiver-utils>glob": 14.0.2
-  "glob>minimatch": 11.0.1
+  "archiver-utils>glob": 14.0.9
+  "glob>minimatch": 11.0.13
+  "minimatch@11": 11.0.13
+  "cross-spawn@7": 7.1.2
+  "semver@6": 6.3.2
 
 # Install scripts are blocked by default: a postinstall is arbitrary code execution at
 # install time, and this repository will handle payment secrets and user uploads. Every

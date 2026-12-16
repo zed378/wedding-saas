@@ -16,6 +16,7 @@ import { ok } from "../../http/envelope";
 import { ValidationError } from "../../http/errors";
 import { currentUser } from "../../shared/auth-middleware/current-user";
 import { requireAuth, requireRole } from "../../shared/auth-middleware/guards";
+import { rateLimit } from "../../shared/rate-limit";
 import { AdminUsersService } from "./admin-users.service";
 import { StepUpGuard } from "../auth/mfa/step-up.guard";
 import {
@@ -40,7 +41,11 @@ function parse<T>(schema: z.ZodType<T>, input: unknown): T {
  * docs/API/09-ADMIN-API.md § User Management
  */
 @Controller("api/v1/admin/users")
-@UseGuards(requireAuth(), requireRole("admin", "super_admin"))
+@UseGuards(
+  requireAuth(),
+  requireRole("admin", "super_admin"),
+  rateLimit("admin-search"),
+)
 export class AdminUsersController {
   constructor(private readonly users: AdminUsersService) {}
 

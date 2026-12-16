@@ -268,12 +268,15 @@ describe("Admin Invitation Overview API (P5-10)", () => {
     expect(mockService.getInvitationById.mock.calls.length).toBe(before);
   });
   it("provides no invitation-content mutation endpoint", async () => {
-    for (const method of ["patch", "post", "delete"] as const) {
-      const res = await request(app.getHttpServer())
-        [method](`/api/v1/admin/invitations/${INV_1_ID}`)
-        .set("Authorization", "Bearer token_admin")
-        .send({ status: "published", owner_id: ADMIN_ID });
-      expect(res.status).toBe(404);
+    const path = "/api/v1/admin/invitations";
+    for (const url of [path, `${path}/${INV_1_ID}`]) {
+      for (const method of ["patch", "post", "put", "delete"] as const) {
+        const res = await request(app.getHttpServer())
+          [method](url)
+          .set("Authorization", "Bearer token_admin")
+          .send({ status: "published", owner_id: ADMIN_ID });
+        expect(res.status).toBe(404);
+      }
     }
   });
   it("rejects invalid pagination and sanitized-away audit reasons", async () => {
@@ -309,6 +312,11 @@ describe("Admin Invitation Overview API (P5-10)", () => {
       .get("/api/v1/admin/invitations")
       .set("Authorization", "Bearer token_admin");
     expect(res.status).toBe(429);
+    expect(limiter.check.mock.calls.at(-1)?.[0]).toMatchObject({
+      name: "admin-search",
+      limit: 60,
+    });
+    expect(limiter.check.mock.calls[0]?.[1]).toBe(ADMIN_ID);
     expect(res.headers["retry-after"]).toBe("60");
     expect(mockService.listInvitations.mock.calls.length).toBe(before);
     expect(JSON.stringify(res.body)).not.toContain("budi@example.com");
