@@ -10,6 +10,11 @@ Add a line here as part of writing the record — an unindexed record is a recor
 
 | Date | Task | Record | Hook |
 |---|---|---|---|
+| 2026-12-16 | Phase 5 | [Phase 5 completion summary](./records/2026-12-16-PHASE-5-SUMMARY.md) | 14 / 14 done; exit criteria with test evidence; deferred items and Phase 6 readiness |
+| 2026-12-16 | P5-14 close-out | [Verify failures after the lane merge](./records/2026-12-16-P5-14-closeout-verify.md) | Order-dependent IDOR fixture, same-major advisory overrides, Windows SAST tar path, route-test I/O budget; full `scripts/verify.sh` 28 / 28, branches 88.36% |
+| 2026-12-14 | P5-14 coverage | [Lane A branch coverage](./records/2026-12-14-lane-a-branch-coverage.md) | First complete run was already at 87.82% branches; two order-expiry SQL cases added |
+| 2026-12-14 | P5-12 / P5-13 review | [Lane B audit viewer and blocklist review](./records/2026-12-14-lane-b-p5-12-p5-13-review.md) | DoD table with named tests; public-route guard was missing from the PR workflow and is now wired |
+| 2026-12-14 | P5-10 / P5-11 review | [Lane C overview and dashboard review](./records/2026-12-14-lane-c-p5-10-p5-11-review.md) | Two failing users tests traced to a wrong bearer fixture; ADR-110 admin-search limit; soft-deleted detail left open |
 | 2026-11-26 | P5-14 integration | [User-requested main integration](./records/2026-11-26-P5-14-main-integration.md) | Commit and integrate the existing Phase 5 snapshot; REVIEW/WIP statuses and outstanding combined coverage acceptance remain |
 | 2026-11-26 | P5-14 continuation | [Parallel branch-coverage review](./records/2026-11-26-P5-14-parallel-branch-coverage-review.md) | Focused admin/MFA/notification suites and workspace gates pass; combined coverage rerun stopped before a result |
 | 2026-11-26 | P5-13 correction | [Blocklist cache snapshot race](./records/2026-11-26-P5-13-blocklist-cache-race.md) | Deterministic A→B→A reproduction fails old code; canonical SQL/JavaScript SHA-256 binds cached rows to their actual snapshot |
