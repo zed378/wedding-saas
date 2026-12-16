@@ -9,6 +9,7 @@ import {
   type TestUser,
 } from "./factories";
 import { signAccessToken } from "../../src/modules/auth/tokens/access-token.service";
+import { seedMasterData } from "./harness";
 
 /**
  * P1-25 — one tenant with **every** Phase 1 resource type on it, twice over, plus a
@@ -81,6 +82,10 @@ export async function createPhaseOneTenant(
   signingKey: string,
   name: string,
 ): Promise<PhaseOneTenant> {
+  // The orders below are priced from the seeded `standard` package. Callers that connect
+  // without `startHarness` would otherwise depend on an earlier suite having seeded it,
+  // and fail on a freshly migrated database when they happen to run first.
+  await seedMasterData(pool);
   const user = await createTestUser(pool, {
     fullName: name,
     email: `${name.toLowerCase()}-${unique()}@example.test`,

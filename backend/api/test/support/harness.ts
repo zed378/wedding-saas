@@ -159,7 +159,7 @@ export async function startHarness(
  * reads as a schema bug and is not. The `db-roundtrip.sh` script learned the same lesson
  * in `P0-10`.
  */
-async function seedMasterData(pool: Pool): Promise<void> {
+export async function seedMasterData(pool: Pool): Promise<void> {
   await pool.query(
     `INSERT INTO packages (id, name, price, duration_months, max_photos, has_watermark, is_active)
      VALUES ('standard', 'Standard', 139000, 12, 200, false, true)
